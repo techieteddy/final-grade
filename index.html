@@ -134,6 +134,11 @@ table.grid{border-collapse:separate;border-spacing:0;font-size:13px;width:max-co
 .grid td.warn{color:var(--bad)}
 .grid .out{color:var(--muted)}
 .grid thead th.out{font-weight:500}
+/* Student and ID stay visible while the gradebook scrolls sideways; left offsets are set by freezeCols() */
+.grid .frz{position:sticky;z-index:2;background:var(--card)}
+.grid thead th.frz{z-index:3}
+.grid tbody tr:nth-child(even) td.frz{background:var(--soft)}
+.grid .frz-last{box-shadow:inset -1px 0 0 var(--line),6px 0 6px -6px rgb(0 0 0/.18)}
 .tag{display:inline-block;font:500 11px Geist,sans-serif;color:var(--warn);border:1px solid color-mix(in oklab,var(--warn) 45%,transparent);border-radius:999px;padding:0 6px;margin-left:6px;vertical-align:1px}
 .more{padding:10px 20px;font-size:13px;color:var(--muted);border-top:1px solid var(--line)}
 .empty{padding:48px 20px;text-align:center;color:var(--muted)}
@@ -283,6 +288,17 @@ details.colsbox .sumrow small{color:var(--muted);font-size:13px}
 <script src="https://cdnjs.cloudflare.com/ajax/libs/exceljs/4.4.0/exceljs.min.js"></script>
 <script>
 {
+// Pin the Student and ID columns: each frozen cell sticks at the summed width of the frozen columns to its left.
+// Widths change as fonts load and data changes, so the offsets are recomputed whenever the table resizes.
+let frzObs = null;
+function freezeCols(){
+  const tbl = document.querySelector('#tableWrap table.grid'); if(frzObs){ frzObs.disconnect(); frzObs = null; }
+  if(!tbl) return;
+  const set = () => { const hs = [...tbl.querySelectorAll('thead tr:first-child th.frz')]; let x = 0; const left = {};
+    for(const h of hs){ left[h.dataset.fz] = x; x += h.getBoundingClientRect().width; }
+    for(const c of tbl.querySelectorAll('.frz')) c.style.left = left[c.dataset.fz] + 'px'; };
+  set(); if('ResizeObserver' in window){ frzObs = new ResizeObserver(set); frzObs.observe(tbl); }
+}
 const SAMPLE = `Student,ID,SIS User ID,SIS Login ID,Section,Graded Quiz 1 (101),Homework 1 (102),Homework 2 (103),Graded Discussion 1 (104),Graded Assignment 1 (105),Graded Assignment 2 (106),LearningCurve Ch 2 (107),P1 (108),P2 (109),Extra Credit Survey (110),EXAM 1 MCQ (201),EXAM 1 Essay (202),EXAM 2 (203),EXAM 3 MCQ (204),EXAM 3 Essay (205),EXAM 4 (206),Final Exam MCQ (301),Final Exam Essay (302),Current Score,Final Score
     Points Possible,,,,,10.00,20.00,20.00,5.00,15.00,15.00,10.00,2.00,2.00,3.00,30.00,20.00,50.00,25.00,25.00,50.00,60.00,40.00,(read only),(read only)
 "Rivera, Ana",1001,00012345,riveraa,ECON 101 - Section 01,9.00,18.50,17.50,4.50,12.50,13.50,10.00,2.00,2.00,0.00,27.50,18.00,49.50,24.50,23.50,,59.50,34.50,,
@@ -551,22 +567,25 @@ function renderSection(){
     $('compare').hidden = false;
   } else $('compare').hidden = true;
 
-  const head = out.map(c => {
+  const frz = out.map(c => c.k === 'raw' && /^(student|id)$/i.test(String(c.col.h).trim()));
+  const lastFrz = frz.lastIndexOf(true);
+  const fz = i => frz[i] ? ` frz${i === lastFrz ? ' frz-last' : ''}" data-fz="${i}` : '';
+  const head = out.map((c,i) => {
     if(c.k === 'spacer') return '<th class="sp" aria-hidden="true"></th>';
-    if(c.k === 'raw'){ const cls = (c.col.info ? '' : 'num') + (c.left ? ' out' : '');
+    if(c.k === 'raw'){ const cls = (c.col.info ? '' : 'num') + (c.left ? ' out' : '') + fz(i);
       return `<th class="${cls}" scope="col" title="${esc(c.col.h)}${c.left ? ' (not counted)' : ''}">${esc(c.col.h)}${c.left ? '<span class="tag">Not counted</span>' : ''}</th>`; }
     const t = c.k === 'exam' ? `EXAM ${c.e.k} Total` : c.k === 'type' ? kindName(c.t) : c.k === 'mid' ? md.label : c.k === 'final' ? kindName('FINAL') : c.k === 'total' ? 'Total' : c.k === 'pct' ? 'Percent' : 'Grade';
     return `<th class="calc ${c.k === 'grade' ? '' : 'num'}" scope="col" title="${esc(t)}">${esc(t)}</th>`;
   }).join('');
-  const pts = out.map(c => {
+  const pts = out.map((c,i) => {
     if(c.k === 'spacer') return '<th class="sp"></th>';
     const v = c.k === 'raw' ? (c.col.info ? '' : c.col.p) : c.k === 'exam' ? md.cap : c.k === 'type' ? fmt(md.typeMax.get(c.t)) : c.k === 'mid' ? md.counted * md.cap :
       c.k === 'final' ? fmt(md.finalMax) : c.k === 'total' ? fmt(md.max) : c.k === 'pct' ? 100 : '';
-    return `<th class="num ${c.k !== 'raw' ? 'calc' : ''}${c.left ? ' out' : ''}">${esc(v)}</th>`;
+    return `<th class="num ${c.k !== 'raw' ? 'calc' : ''}${c.left ? ' out' : ''}${fz(i)}">${esc(v)}</th>`;
   }).join('');
-  const body = scored.slice(0, PREVIEW_ROWS).map(({row, r}) => '<tr>' + out.map(c => {
+  const body = scored.slice(0, PREVIEW_ROWS).map(({row, r}) => '<tr>' + out.map((c,i) => {
     if(c.k === 'spacer') return '<td class="sp"></td>';
-    if(c.k === 'raw') return `<td class="${c.col.info ? '' : 'num'}${c.left ? ' out' : ''}">${esc(row[c.col.c])}</td>`;
+    if(c.k === 'raw') return `<td class="${c.col.info ? '' : 'num'}${c.left ? ' out' : ''}${fz(i)}">${esc(row[c.col.c])}</td>`;
     if(c.k === 'exam') return `<td class="num calc">${fmt(r.et[md.exams.indexOf(c.e)])}</td>`;
     if(c.k === 'type') return `<td class="num calc">${fmt(r.sub.get(c.t))}</td>`;
     if(c.k === 'mid') return `<td class="num calc">${fmt(r.examScore)}</td>`;
@@ -576,6 +595,7 @@ function renderSection(){
     return `<td class="calc gr ${r.grade === 'Check scale' ? 'warn' : ''}">${esc(r.grade)}</td>`;
   }).join('') + '</tr>').join('');
   $('tableWrap').innerHTML = `<table class="grid"><thead><tr>${head}</tr><tr class="pts">${pts}</tr></thead><tbody>${body}</tbody></table>`;
+  freezeCols();
   $('more').hidden = md.rows.length <= PREVIEW_ROWS;
   $('more').textContent = `Showing the first ${PREVIEW_ROWS} of ${md.rows.length} students. The workbook includes all of them.`;
   renderTypeSum(md);
