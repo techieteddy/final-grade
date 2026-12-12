@@ -30,7 +30,10 @@ h1{font-size:clamp(28px,3.4vw,38px);line-height:1.05;letter-spacing:-.025em;font
 .pill{display:inline-flex;align-items:center;gap:6px;font-size:13px;color:var(--muted);border:1px solid var(--line);border-radius:999px;padding:5px 12px;background:var(--card)}
 .pill svg{width:14px;height:14px}
 .layout{display:grid;gap:16px;grid-template-columns:minmax(0,1fr);grid-template-areas:"up" "opt" "prev" "cols"}
-@media(min-width:980px){.layout{grid-template-columns:360px minmax(0,1fr);grid-template-areas:"up prev" "opt prev" "cols cols";grid-template-rows:auto 1fr auto;align-items:start}}
+@media(min-width:980px){.layout{grid-template-columns:360px minmax(0,1fr);grid-template-areas:"up opt" "prev prev" "cols cols";align-items:stretch}#prevCard,#colsCard{align-self:start}
+  /* Options sit in a row beside the upload card: settings on the left, grade scale on the right, so the preview table gets the full page width */
+  .optbody{display:grid;grid-template-columns:minmax(220px,1fr) minmax(300px,1.3fr);gap:0 28px;align-items:start}
+  .optbody .scale{margin-top:0;padding-top:0;border-top:0;padding-left:28px;border-left:1px solid var(--line)}}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:20px}
 #upCard{grid-area:up}#optCard{grid-area:opt}#prevCard{grid-area:prev;padding:0;overflow:hidden}#colsCard{grid-area:cols;padding:0}
 h2{font-size:15px;font-weight:600;margin:0 0 4px;letter-spacing:-.01em}
@@ -216,6 +219,7 @@ details.colsbox .sumrow small{color:var(--muted);font-size:13px}
     <section class="card" id="optCard" aria-labelledby="optH">
       <h2 id="optH">Options</h2>
       <p class="sub">Changes update the preview right away.</p>
+      <div class="optbody"><div class="optset">
       <div class="field" id="dropField" hidden>
         <label for="dropLow">Drop the lowest exam<small id="dropHint">Best 3 of 4</small></label>
         <span class="switch"><input type="checkbox" id="dropLow" role="switch" checked><span></span></span>
@@ -228,6 +232,7 @@ details.colsbox .sumrow small{color:var(--muted);font-size:13px}
         <span><b style="font-weight:500">Columns</b><small id="colsLine"></small></span>
         <button class="linkbtn" id="openCols" type="button">Review</button>
       </div>
+      </div>
       <div class="scale">
         <div class="scalehead"><h2>Grade scale</h2><button class="linkbtn" id="resetScale" type="button">Reset to default</button></div>
         <div style="overflow-x:auto">
@@ -238,6 +243,7 @@ details.colsbox .sumrow small{color:var(--muted);font-size:13px}
         </div>
         <div class="scalefoot"><button class="btn" id="addRow" type="button">Add grade</button></div>
         <p class="sub" id="scaleMsg" style="margin:8px 0 0"></p>
+      </div>
       </div>
     </section>
 
