@@ -227,7 +227,7 @@ details.colsbox .sumrow small{color:var(--muted);font-size:13px}
         <span class="switch"><input type="checkbox" id="dropLow" role="switch" checked><span></span></span>
       </div>
       <div class="field">
-        <label for="cap">Exam cap<small>Max points per midterm total</small></label>
+        <label for="cap">Midterm exam cap<small>Max points per midterm total</small></label>
         <input type="number" id="cap" min="1" step="1" value="50" inputmode="numeric">
       </div>
       <div class="field" id="colsField" hidden>
@@ -529,7 +529,7 @@ function renderAll(){
   }
   showErr('');
   const zeroCount = an.zero.reduce((a,s) => a + s.size, 0), zeroSecs = an.zero.filter(s => s.size).length;
-  const f = [['Students', `${an.students}${an.test ? ' (test student left out)' : ''}`], ['Sections', an.sections.length], ['Exams found', an.examsFound]];
+  const f = [['Students', `${an.students}${an.test ? ' (test student left out)' : ''}`], ['Sections', an.sections.length], ['Midterm exams found', an.examsFound]];
   if(zeroCount) f.push(['All-zero columns', `${zeroCount} left out by default, in ${zeroSecs} section${zeroSecs > 1 ? 's' : ''}`]);
   $('facts').innerHTML = f.map(([k,v]) => `<dt>${esc(k)}</dt><dd>${esc(v)}</dd>`).join('');
   $('tabs').innerHTML = an.sections.map((s,i) => `<button class="tab" role="tab" type="button" data-i="${i}" aria-selected="${i === state.sec}">${esc(s)}</button>`).join('');
