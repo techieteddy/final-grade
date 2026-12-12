@@ -2,7 +2,7 @@
 
 Turns a Canvas gradebook export (CSV) into an Excel workbook with one graded sheet per course section: subtotals by assignment type, exam totals, best-of-N exams, total, percent and letter grade.
 
-**Use it:** https://eremias.github.io/final-grade/
+**Use it:** https://techieteddy.github.io/final-grade/
 
 Everything runs in your browser. The CSV is never uploaded anywhere, so student grades stay on your computer.
 
